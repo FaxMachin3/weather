@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 import tkinter as tk # tkinter in Python's native GUI library
 import GetIcon # importing and executing the GetIcon.py file's code
 from tkinter import font # tkinter's libarary for fonts 
@@ -12,6 +14,7 @@ SECONDARYBG = '#222'
 TERNARYBG = '#777'
 FONT = 'Courier'
 PLACEHOLDER = 'enter the city...'
+ASSET_ROOT = Path(__file__).resolve().parent / 'assests'
 
 # function to remove text presnet in the entry field
 def userText(event):
@@ -21,7 +24,7 @@ def userText(event):
 # function to display weather icon
 def AddIcon(icon):
     size = int(lowerFrame.winfo_height()*0.25)
-    img = ImageTk.PhotoImage(Image.open('./assests/icons/'+icon+'.png').resize((size, size)))
+    img = ImageTk.PhotoImage(Image.open(ASSET_ROOT / 'icons' / (icon+'.png')).resize((size, size)))
     weatherIcon.delete("all")
     weatherIcon.create_image(0,0, anchor='nw', image=img)
     weatherIcon.image = img
@@ -45,10 +48,14 @@ def GetWeather(city):
         if(city in [PLACEHOLDER, '']):
             label['text'] = 'Enter valid city!'
         else:
-            weatherKey = 'abb705b631f4e41f616a406fcb10579b'
+            weatherKey = os.environ.get('OPENWEATHER_API_KEY', '').strip()
+            if not weatherKey:
+                label['text'] = 'Set OPENWEATHER_API_KEY before starting the app.'
+                return
             url = 'https://api.openweathermap.org/data/2.5/weather'
             params = {'APPID': weatherKey, 'q':city, 'units': 'imperial'}
-            response = requests.get(url, params=params)
+            response = requests.get(url, params=params, timeout=10)
+            response.raise_for_status()
             weather = response.json()
             label['text'] = FormatWeather(weather)
     except:
@@ -59,7 +66,7 @@ root = tk.Tk()
 root.minsize(height=HEIGHT, width=WIDTH)
 root.maxsize(height=HEIGHT+100, width=WIDTH+200)
 root.title("Dark Weather")
-root.iconbitmap(r'./assests/logo.ico')
+root.iconbitmap(str(ASSET_ROOT / 'logo.ico'))
 
 # canvas
 canvas = tk.Canvas(root, height=HEIGHT, width=WIDTH, bg=PRIMARYBG)
@@ -92,3 +99,4 @@ weatherIcon = tk.Canvas(lowerFrame, bg=TERNARYBG, bd=5, highlightthickness=0)
 weatherIcon.place(relx=.85, rely=0.01, relwidth=0.15, relheight=0.3)
 
 root.mainloop() # runs the application
+
